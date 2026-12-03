@@ -52,6 +52,7 @@ def test_chat_responde_con_fuentes(cliente):
     datos = preguntar(cliente)
     assert "12 de diciembre" in datos["respuesta"]
     assert datos["fuentes"][0]["url"].startswith("https://")
+    assert datos["validacion"].startswith("**Valida esta información** antes de hacer tu trámite: https://")
 
 
 def test_rechaza_preguntas_vacias_y_gigantes(cliente):

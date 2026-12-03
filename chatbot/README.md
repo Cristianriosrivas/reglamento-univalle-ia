@@ -14,6 +14,7 @@ Un chat flotante para las páginas de la Universidad que responde a **aspirantes
 | **Avisos y novedades** | Una dependencia publica una novedad con fecha de vencimiento; si la marca como destacada aparece arriba en el chat, y se suma a las respuestas del mismo tema. |
 | **IA gratuita y opcional** | Gemini, Groq, Cohere o un modelo propio, en cadena: si uno falla o se queda sin cuota, responde el siguiente. Sin ninguno, igual responde. |
 | **No inventa** | Primero usa respuestas aprobadas, fechas y páginas oficiales; la IA solo redacta a partir de esos fragmentos y, si no hay fuente, lo dice. |
+| **Dice dónde validar** | Cada respuesta termina con el enlace oficial para confirmarla y la oficina a la que acudir (correo, teléfono y página): la del tema si existe, como la Oficina de Grados, o la de Registro o Admisiones. |
 | **Cuida los datos** | Quita correos, documentos, celulares y nombres antes de buscar, de llamar a la IA y de guardar estadísticas. No guarda conversaciones. |
 
 ## Cómo arrancarlo

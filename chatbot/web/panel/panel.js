@@ -834,7 +834,9 @@
             try {
               const r = await post('/probar', { pregunta, historial: historial.slice(-6), perfil: perfil.value || null });
               const fuentes = r.fuentes.map((f) => f.titulo + (f.borrador ? ' (sin publicar)' : '')).join(' · ');
-              mensajes.append(h('div', { clase: 'burbuja bot' }, conNegrita(r.respuesta), h('small', null, [TIPOS_RESPUESTA[r.tipo] || r.tipo, fuentes].filter(Boolean).join(' — '))));
+              mensajes.append(h('div', { clase: 'burbuja bot' }, conNegrita(r.respuesta),
+                r.validacion ? h('div', { clase: 'validar' }, conNegrita(r.validacion)) : null,
+                h('small', null, [TIPOS_RESPUESTA[r.tipo] || r.tipo, fuentes].filter(Boolean).join(' — '))));
               historial.push({ rol: 'usuario', texto: pregunta }, { rol: 'asistente', texto: r.respuesta.slice(0, 600) });
             } catch (fallo) {
               avisar(fallo.message, true);

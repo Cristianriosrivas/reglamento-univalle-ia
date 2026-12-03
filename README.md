@@ -8,7 +8,7 @@ Un asistente con inteligencia artificial que responde a **aspirantes** y **estud
 
 ## Por qué es distinto
 
-- **Responde con fuentes, no con suposiciones.** Primero usa respuestas aprobadas por las dependencias, el texto vigente de las normas y las páginas oficiales. La IA solo redacta a partir de esos fragmentos y, si no hay fuente, lo dice y remite a la oficina correcta.
+- **Responde con fuentes, no con suposiciones.** Primero usa respuestas aprobadas por las dependencias, el texto vigente de las normas y las páginas oficiales. La IA solo redacta a partir de esos fragmentos y, si no hay fuente, lo dice y remite a la oficina correcta. Cada respuesta termina indicando dónde validarla y a qué oficina acudir.
 - **Se mantiene al día solo.** Lee las páginas de Registro Académico y las noticias de la Universidad cada pocas horas; si algo cambia, la respuesta cambia y queda registrado.
 - **Los funcionarios tienen el control.** Un panel con editores y aprobadores por dependencia, revisión antes de publicar, historial con restauración, avisos destacados, usuarios, ajustes y estadísticas de uso.
 - **Atiende a quien quiere entrar y a quien ya estudia**, con sugerencias y prioridades distintas para cada uno.

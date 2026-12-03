@@ -44,6 +44,9 @@ UMBRAL_NORMA = 0.6
 UMBRAL_IA = 0.34
 UMBRAL_DATO = 0.5
 UMBRAL_NOVEDAD = 0.6  # Parte de la pregunta que debe tratar un aviso vigente para sumarlo a la respuesta.
+UMBRAL_OFICINA = 0.5  # Parte de la pregunta que debe tratar una oficina específica para remitir a ella.
+VALIDABLES = {"aprobada", "ia", "norma", "calendario", "novedades"}  # Respuestas con contenido que conviene confirmar.
+OFICINAS_DE_ATENCION = ("Registro Académico", "Admisiones")  # Las que atienden a estudiantes y aspirantes.
 
 MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
 
@@ -136,9 +139,10 @@ class Respuesta:
     respuesta: str
     tipo: str
     fuentes: list[dict] = field(default_factory=list)
+    validacion: str = ""  # Dónde confirmar la respuesta y a qué oficina acudir.
 
     def como_dict(self) -> dict:
-        return {"respuesta": self.respuesta, "tipo": self.tipo, "fuentes": self.fuentes}
+        return {"respuesta": self.respuesta, "tipo": self.tipo, "fuentes": self.fuentes, "validacion": self.validacion}
 
 
 def _sin_datos_personales(texto: str) -> str:
@@ -303,7 +307,7 @@ class Asistente:
 
         respuesta = self._por_novedades(indice, pregunta)
         if respuesta:
-            return self._contar(conexion, respuesta, prueba)
+            return self._contar(conexion, self._como_validar(respuesta, indice, [], perfil), prueba)
 
         contexto = self._pregunta_anterior(anteriores, pregunta)
         resultados = indice.buscar(pregunta, limite=14, contexto=contexto, perfil=perfil)
@@ -327,7 +331,8 @@ class Asistente:
                 respuesta = redactada or self._por_calendario(pregunta) or self._por_texto(pregunta, resultados)
 
         if respuesta:
-            return self._contar(conexion, self._con_novedad(respuesta, resultados), prueba)
+            respuesta = self._como_validar(self._con_novedad(respuesta, resultados), indice, resultados, perfil)
+            return self._contar(conexion, respuesta, prueba)
         if self._fuera_de_tema(indice, pregunta, resultados, vector is not None):
             return self._contar(conexion, Respuesta(FUERA_DE_TEMA, "fuera_de_tema"), prueba)
         return self._contar(conexion, self._sin_informacion(conexion, pregunta, indice, prueba, perfil), prueba)
@@ -340,6 +345,37 @@ class Asistente:
         # Coincidir en una palabra suelta («capital») no basta si la pregunta no habla de nada universitario.
         mejor = max((r.cobertura for r in resultados), default=0)
         return not indice.habla_de_la_universidad(pregunta) and mejor < UMBRAL_TEMA
+
+    def _oficina_para(self, indice: Indice, respuesta: Respuesta, resultados: list[Resultado], perfil: str | None) -> Documento | None:
+        """La oficina a la que conviene acudir: la del tema si hay una («Oficina de Grados»), si no la de la dependencia."""
+        contactos = [d for d in indice.documentos if d.tipo == "contacto"]
+        if not contactos:
+            return None
+        for resultado in resultados:
+            if resultado.documento.tipo == "contacto" and resultado.cobertura >= UMBRAL_OFICINA:
+                return resultado.documento
+        dependencia = next((f.get("dependencia") for f in respuesta.fuentes if f.get("dependencia") in OFICINAS_DE_ATENCION), None)
+        dependencia = dependencia or ("Admisiones" if perfil == "aspirante" else "Registro Académico")
+        propias = [d for d in contactos if d.dependencia == dependencia]
+        return next((d for d in propias if d.titulo.startswith("Área")), propias[0] if propias else self._contacto(indice, perfil))
+
+    def _como_validar(self, respuesta: Respuesta, indice: Indice, resultados: list[Resultado], perfil: str | None) -> Respuesta:
+        """Toda respuesta con contenido dice dónde confirmarla y a qué oficina acudir: es orientación, no un trámite."""
+        if respuesta.tipo not in VALIDABLES:
+            return respuesta
+        enlace = next((f["url"] for f in respuesta.fuentes if (f.get("url") or "").startswith("https://")), "")
+        oficina = self._oficina_para(indice, respuesta, resultados, perfil)
+        lineas = [
+            f"**Valida esta información** antes de hacer tu trámite: {enlace}" if enlace
+            else "**Valida esta información** con la oficina responsable antes de hacer tu trámite."
+        ]
+        if oficina:
+            canales = [p.strip().rstrip(".") for p in re.split(r"\.\s+", oficina.texto) if re.match(r"(Correo|Tel[eé]fono|L[ií]nea)", p.strip())]
+            sitio = oficina.url if oficina.url.startswith("https://") and oficina.url.rstrip("/") != enlace.rstrip("/") else ""
+            detalle = " · ".join(canales + ([sitio] if sitio else []))
+            lineas.append(f"¿Dudas? Acércate o escribe a **{oficina.titulo}**" + (f": {detalle}" if detalle else "."))
+        respuesta.validacion = "\n".join(lineas)
+        return respuesta
 
     @staticmethod
     def _con_novedad(respuesta: Respuesta, resultados: list[Resultado]) -> Respuesta:

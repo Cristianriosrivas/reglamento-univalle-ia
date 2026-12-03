@@ -28,8 +28,8 @@
   var VALORABLES = { aprobada: 1, novedades: 1, ia: 1, norma: 1, calendario: 1, sin_informacion: 1, personal: 1 };
 
   var ESTILOS = [
-    ':host{--primario:' + COLOR + ';--texto:#1f2328;--suave:#5b6470;--borde:#e3e5e8;--fondo:#fff;--fondo-mensajes:#f7f7f8;--burbuja:#fff;--aviso:#fdf3dc;--aviso-texto:#5f4000}',
-    '@media (prefers-color-scheme:dark){:host{--texto:#e8eaed;--suave:#a5adb8;--borde:#3a3f46;--fondo:#1d2024;--fondo-mensajes:#16181b;--burbuja:#24282d;--aviso:#3d3218;--aviso-texto:#f5dfa8}}',
+    ':host{--primario:' + COLOR + ';--texto:#1f2328;--suave:#5b6470;--borde:#e3e5e8;--fondo:#fff;--fondo-mensajes:#f7f7f8;--burbuja:#fff;--aviso:#fdf3dc;--aviso-texto:#5f4000;--valida:#fbf5e6;--valida-texto:#4a3a12}',
+    '@media (prefers-color-scheme:dark){:host{--texto:#e8eaed;--suave:#a5adb8;--borde:#3a3f46;--fondo:#1d2024;--fondo-mensajes:#16181b;--burbuja:#24282d;--aviso:#3d3218;--aviso-texto:#f5dfa8;--valida:#2f2a1c;--valida-texto:#eedcae}}',
     '.panel,.lanzador{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.45;color:var(--texto)}',
     '*{box-sizing:border-box}',
     'button{font:inherit;cursor:pointer}',
@@ -60,6 +60,8 @@
     '.fuentes a{color:var(--primario);font-weight:600}',
     '.fuentes span+span::before{content:" · "}',
     '.nota-ia{margin-top:5px;font-size:11.5px}',
+    '.validar{margin-top:10px;padding:8px 10px;border-left:3px solid #d4a017;border-radius:8px;background:var(--valida);color:var(--valida-texto);font-size:13px;line-height:1.4}',
+    '.validar p{margin:0}.validar p+p{margin-top:4px}',
     '.valorar{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;color:var(--suave)}',
     '.valorar button{padding:2px 10px;border:1px solid var(--borde);border-radius:12px;background:transparent;color:var(--suave);font-size:12.5px}',
     '.valorar button:hover{border-color:var(--primario);color:var(--primario)}',
@@ -118,7 +120,15 @@
       parte.split(/(https?:\/\/[^\s)]+)/g).forEach(function (trozo, j) {
         if (!trozo) return;
         if (j % 2) {
-          var enlace = el('a', '', trozo.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''));
+          var visible = trozo.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+          // Una dirección larga se muestra como «sitio/…/archivo»; el enlace sigue completo.
+          if (visible.length > 46) {
+            var archivo = visible.split('/').pop();
+            var extension = (archivo.match(/\.[a-z0-9]{2,4}$/i) || [''])[0];
+            if (archivo.length > 30) archivo = archivo.slice(0, 22) + '…' + extension;
+            visible = visible.split('/')[0] + '/…/' + archivo;
+          }
+          var enlace = el('a', '', visible);
           enlace.href = trozo;
           enlace.target = '_blank';
           enlace.rel = 'noopener';
@@ -270,6 +280,12 @@
   function agregarBot(texto, datos, pregunta) {
     var burbuja = el('div', 'msg bot');
     pintarTexto(burbuja, texto);
+    if (datos && datos.validacion) {
+      // Dónde confirmar la respuesta y a qué oficina acudir: lo pidió la dirección para todo contenido.
+      var validar = el('div', 'validar');
+      pintarTexto(validar, datos.validacion);
+      burbuja.appendChild(validar);
+    }
     var fuentes = datos && datos.fuentes;
     if (fuentes && fuentes.length) {
       var piePuente = el('div', 'fuentes');
@@ -287,7 +303,7 @@
         }
         piePuente.appendChild(item);
       });
-      if (datos.tipo === 'ia') piePuente.appendChild(el('div', 'nota-ia', 'Redactado con IA a partir de las fuentes. Verifícalo en el enlace.'));
+      if (datos.tipo === 'ia') piePuente.appendChild(el('div', 'nota-ia', 'Redactado con IA a partir de las fuentes oficiales.'));
       burbuja.appendChild(piePuente);
     }
     if (datos && pregunta && VALORABLES[datos.tipo]) valorar(burbuja, pregunta, datos);

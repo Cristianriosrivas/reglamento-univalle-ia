@@ -124,12 +124,15 @@ with st.sidebar:
 def mostrar(indice: int, mensaje: dict) -> None:
     with st.chat_message("user" if mensaje["rol"] == "usuario" else "assistant"):
         st.markdown(mensaje["texto"])
+        if mensaje.get("validacion"):
+            # Dónde confirmar la respuesta y a qué oficina acudir.
+            st.info(mensaje["validacion"].replace("\n", "  \n"))
         fuentes = mensaje.get("fuentes") or []
         if fuentes:
             enlaces = [f"[{f['titulo']}]({f['url']})" if (f.get("url") or "").startswith("https://") else f["titulo"] for f in fuentes]
             st.caption("Fuente: " + " · ".join(enlaces))
         if mensaje.get("tipo") == "ia":
-            st.caption("Redactado con IA a partir de las fuentes. Verifícalo en el enlace.")
+            st.caption("Redactado con IA a partir de las fuentes oficiales.")
         if mensaje.get("tipo") in VALORABLES and "util" not in mensaje:
             columnas = st.columns([1, 1, 6])
             for columna, (etiqueta, util) in zip(columnas, (("👍 Sí", True), ("👎 No", False))):
@@ -155,7 +158,8 @@ if pregunta:
     with st.spinner("Revisando las fuentes oficiales…"):
         respuesta = asistente.responder(conexion, pregunta, historial, perfil=perfil)
     st.session_state.mensajes.append(
-        {"rol": "asistente", "texto": respuesta.respuesta, "tipo": respuesta.tipo, "fuentes": respuesta.fuentes, "pregunta": pregunta}
+        {"rol": "asistente", "texto": respuesta.respuesta, "tipo": respuesta.tipo, "fuentes": respuesta.fuentes,
+         "validacion": respuesta.validacion, "pregunta": pregunta}
     )
     st.rerun()
 

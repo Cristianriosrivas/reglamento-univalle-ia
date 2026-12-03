@@ -270,3 +270,35 @@ def test_los_vectores_no_se_piden_dos_veces(ruta_db, conexion):
     asistente.invalidar()
     asistente.indice_publico(conexion)
     assert len([l for l in llamadas if b"search_document" in l.content]) == len(indexadas)
+
+
+# ----- Dónde validar cada respuesta (pedido de la dirección) -----
+def test_cada_respuesta_dice_donde_validarla(asistente, conexion):
+    respuesta = asistente.responder(conexion, "¿Qué pasa si incurro en bajo rendimiento académico por segunda vez?", perfil="estudiante")
+    assert respuesta.validacion.startswith("**Valida esta información** antes de hacer tu trámite: https://registro.univalle.edu.co/")
+    assert "**Área de Registro Académico**" in respuesta.validacion
+    assert "registro@correounivalle.edu.co" in respuesta.validacion
+    assert respuesta.como_dict()["validacion"] == respuesta.validacion
+
+
+def test_remite_a_la_oficina_del_tema(asistente, conexion):
+    assert "**Oficina de Grados**" in asistente.responder(conexion, "requisitos para graduarme").validacion
+    assert "**Área de Admisiones**" in asistente.responder(conexion, "cuánto cuesta la inscripción", perfil="aspirante").validacion
+
+
+def test_la_respuesta_literal_de_una_norma_tambien_se_valida(asistente, conexion):
+    respuesta = asistente.responder(conexion, "artículo 55")
+    assert respuesta.tipo == "norma"
+    assert "acuerdo_009.pdf" in respuesta.validacion
+
+
+@pytest.mark.parametrize("pregunta", ["cuánto debo de matrícula", "cuál es la capital de Francia", "hola"])
+def test_sin_contenido_no_se_pide_validar(asistente, conexion, pregunta):
+    assert asistente.responder(conexion, pregunta).validacion == ""
+
+
+def test_lo_redactado_con_ia_tambien_se_valida(ruta_db, conexion):
+    asistente, _ = _con_cohere(ruta_db, lambda cuerpo: _texto("Debes cumplir el **Artículo 32** [1]."))
+    respuesta = asistente.responder(conexion, PREGUNTA_NORMA)
+    assert respuesta.tipo == "ia"
+    assert respuesta.validacion.startswith("**Valida esta información**")
