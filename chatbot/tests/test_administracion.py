@@ -295,6 +295,8 @@ def test_la_primera_cuenta_de_administracion_desde_variables(tmp_path, clave, en
     with TestClient(crear_app(config)) as cliente:
         respuesta = cliente.post("/api/panel/entrar", json={"correo": "jefe@correounivalle.edu.co", "clave": clave}, headers=PANEL)
     assert (respuesta.status_code == 200) is entra
+    if entra:  # la clave quedó escrita en el servidor: debe cambiarse al entrar
+        assert respuesta.json()["debe_cambiar_clave"] is True
 
 
 def test_crear_el_primer_administrador_desde_la_consola(tmp_path, monkeypatch, capsys):

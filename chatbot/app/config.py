@@ -96,6 +96,10 @@ class Config:
     # Primera cuenta de administración en servidores sin terminal (Hugging Face, Render…). Solo se usa si no hay ninguna.
     admin_correo: str = field(default_factory=lambda: _texto("ADMIN_CORREO"))
     admin_clave: str = field(default_factory=lambda: _texto("ADMIN_CLAVE"), repr=False)
+    # Respaldo gratuito de la base en un dataset privado de Hugging Face (ver app/respaldo.py).
+    respaldo_repo: str = field(default_factory=lambda: _texto("RESPALDO_HF_REPO"))
+    hf_token: str = field(default_factory=lambda: _texto("HF_TOKEN"), repr=False)
+    respaldo_minutos: int = field(default_factory=lambda: _entero("RESPALDO_MINUTOS", 5))
     fuentes_web: bool = field(default_factory=lambda: _si("FUENTES_WEB", True))
     actualizar_cada_horas: int = field(default_factory=lambda: _entero("ACTUALIZAR_CADA_HORAS", 12))
     dominios_web: list[str] = field(default_factory=lambda: _lista("DOMINIOS_PERMITIDOS", "univalle.edu.co"))

@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field
 from . import ajustes as A
 from . import contenidos as C
 from . import fuentes_web as W
+from . import respaldo as R
 from . import seguridad as S
 from . import semilla
 from . import texto as T
@@ -106,12 +107,16 @@ def crear_app(
     limite_valoracion = S.Limitador([(30, 60)])
     limite_login = S.Limitador([(6, 600)])
     programador = W.Programador(config, asistente.invalidar) if config.fuentes_web else None
+    respaldo = R.Respaldo(config) if R.activo(config) else None
     http_web = http_web or httpx.Client(timeout=W.ESPERA)
 
     @asynccontextmanager
     async def ciclo(_: FastAPI):
         # Cada pregunta con IA ocupa un hilo mientras espera al proveedor: se amplía el límite por defecto.
         anyio.to_thread.current_default_thread_limiter().total_tokens = max(40, config.hilos)
+        if respaldo:
+            # En un servidor gratuito el disco se borra al reiniciar: se recupera la última copia guardada.
+            await run_in_threadpool(R.restaurar, config, respaldo.cliente)
         inicializar(config.ruta_db)
         conexion = conectar(config.ruta_db)
         if semilla.cargar_si_vacia(conexion, config.demo_clave):
@@ -119,7 +124,8 @@ def crear_app(
         if not conexion.execute("SELECT 1 FROM usuarios WHERE activo = 1 AND rol = 'admin'").fetchone():
             if config.admin_correo and config.admin_clave:
                 try:
-                    U.crear_administrador(conexion, config.admin_correo, "Administración", config.admin_clave)
+                    # La clave de la variable queda escrita en el servidor: se cambia obligatoriamente al entrar.
+                    U.crear_administrador(conexion, config.admin_correo, "Administración", config.admin_clave, temporal=True)
                     logger.info("Cuenta de administración creada con ADMIN_CORREO")
                 except C.ErrorContenido as error:
                     logger.warning("No se pudo crear la cuenta de ADMIN_CORREO: %s", error.mensaje)
@@ -130,9 +136,13 @@ def crear_app(
         conexion.close()
         if programador:
             programador.iniciar()
+        if respaldo:
+            respaldo.iniciar()
         yield
         if programador:
             programador.detener()
+        if respaldo:
+            await run_in_threadpool(respaldo.detener)
 
     app = FastAPI(title="Asistente Univalle", docs_url=None, redoc_url=None, openapi_url=None, lifespan=ciclo)
     app.state.asistente = asistente

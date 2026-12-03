@@ -144,7 +144,19 @@ El volumen `asistente-datos` conserva la base de datos entre reinicios. Detrás 
 docker exec -it CONTENEDOR python -m app.admin crear --correo persona@correounivalle.edu.co --nombre "Nombre"
 ```
 
-**Gratis, para una demostración pública.** En [Hugging Face Spaces](https://huggingface.co/new-space) crea un Space de tipo *Docker*, sube a él este repositorio y pon al inicio de su `README.md` el encabezado `sdk: docker` con `app_port: 8000`. En *Settings → Variables and secrets* agrega `ENTORNO=produccion`, `ADMIN_CORREO`, `ADMIN_CLAVE` y la clave de IA que quieras. Ojo: en el plan gratuito el disco no es permanente; al reiniciarse, el asistente vuelve al contenido inicial y relee las páginas oficiales, pero se pierden los cambios hechos en el panel.
+**Gratis, en internet, con panel.** En [Hugging Face Spaces](https://huggingface.co/join) (plan gratuito, sin tarjeta). Desde la raíz del repositorio, una sola vez inicia sesión con tu cuenta (pega un token de [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens) con permiso de escritura):
+
+```bash
+.venv\Scripts\hf auth login
+```
+
+Y para publicar, ahora y después de cada cambio:
+
+```bash
+.venv\Scripts\python desplegar.py
+```
+
+El script crea en tu cuenta un Space público con el chat y el panel, y un dataset **privado** donde el servidor guarda una copia de la base cada 5 minutos (solo si cambió). Así lo que publiquen los funcionarios no se pierde cuando el servidor gratuito se reinicia o se duerme. También sube tu clave de IA de `chatbot/.env` como secreto cifrado y te pide, sin mostrarla, la contraseña del panel, que tendrás que cambiar la primera vez que entres. El Space se duerme tras 48 horas sin visitas y despierta solo con la siguiente, en cerca de un minuto.
 
 **Solo el chat, sin panel.** La versión de Streamlit de la raíz (`streamlit_app.py`) usa el mismo motor; ver el [README principal](../README.md).
 

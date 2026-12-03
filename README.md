@@ -35,7 +35,7 @@ La búsqueda combina palabras clave (BM25 con raíces del español y sinónimos 
 
 ### Servidor completo (chat + panel)
 
-Ver [`chatbot/README.md`](chatbot/README.md): arranque local, cuentas de prueba, guion de demostración de 5 minutos y cómo publicarlo con Docker o gratis en Hugging Face Spaces.
+Ver [`chatbot/README.md`](chatbot/README.md): arranque local, cuentas de prueba, guion de demostración de 5 minutos y cómo publicarlo con Docker o gratis en Hugging Face Spaces, con el panel de funcionarios en internet (`python desplegar.py`).
 
 ### Versión Streamlit
 

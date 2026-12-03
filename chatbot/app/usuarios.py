@@ -106,8 +106,8 @@ def cambiar_propia_clave(conexion: sqlite3.Connection, usuario_id: int, actual: 
     conexion.commit()
 
 
-def crear_administrador(conexion: sqlite3.Connection, correo: str, nombre: str, clave: str) -> int:
-    """Para la primera cuenta de un servidor nuevo (ver `python -m app.admin`)."""
+def crear_administrador(conexion: sqlite3.Connection, correo: str, nombre: str, clave: str, temporal: bool = False) -> int:
+    """Para la primera cuenta de un servidor nuevo (ver `python -m app.admin`). Con `temporal`, se cambia al entrar."""
     correo = correo.strip().lower()
     if not _CORREO.match(correo):
         raise ErrorContenido("Escribe un correo válido.")
@@ -118,8 +118,8 @@ def crear_administrador(conexion: sqlite3.Connection, correo: str, nombre: str, 
         raise ErrorContenido("Ya existe una cuenta con ese correo.")
     cursor = conexion.execute(
         """INSERT INTO usuarios (correo, nombre, rol, dependencia, clave_hash, activo, debe_cambiar_clave, creado_en)
-           VALUES (?, ?, 'admin', '', ?, 1, 0, ?)""",
-        (correo, nombre.strip() or "Administración", S.crear_hash(clave), ahora()),
+           VALUES (?, ?, 'admin', '', ?, 1, ?, ?)""",
+        (correo, nombre.strip() or "Administración", S.crear_hash(clave), int(temporal), ahora()),
     )
     conexion.commit()
     return cursor.lastrowid
